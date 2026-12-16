@@ -183,6 +183,8 @@ body{
 	display: flex;
 	align-items: center;
 	padding-left: 5px;
+	font-size: clamp(9px, 2.4vw, 18px);
+    white-space: nowrap;
 }
 .labelOdd{
     background-color: var(--purpleMain);
