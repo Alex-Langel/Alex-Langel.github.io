@@ -749,7 +749,7 @@ function getPieceText(squareId) {
     if (color == "Black") {
         switch (piece) {
             case "Pawn":
-                pieceText = "♟"; 
+                pieceText = "♟\uFE0E"; 
             break;
             case "Rook":
                 pieceText = "♜";
@@ -773,7 +773,7 @@ function getPieceText(squareId) {
     } else if (color == "White") {
         switch (piece) {
             case "Pawn":
-                pieceText = "♙"; 
+                pieceText = "♙\uFE0E"; 
             break;
             case "Rook":
                 pieceText = "♖"; 
