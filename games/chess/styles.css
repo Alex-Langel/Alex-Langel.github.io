@@ -23,6 +23,7 @@
 }
 body{
     height: 100vh;
+	height: 100dvh;
 	width: 100vw;
 	/* Stack Header/Main/Footer and Center */
 	display: flex;
