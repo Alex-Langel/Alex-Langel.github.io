@@ -132,6 +132,9 @@ body{
     min-width: 120px;
     border: 2px solid black;
     border-radius: 10px;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
 }
 .moveBarHeader{
     background-color: var(--purpleExtraDark);
@@ -144,10 +147,13 @@ body{
 .moveBar{
     height: auto;
     width: 100%;
-    flex: none;
+    flex: 1;
     margin-left: auto;
     overflow-y: auto;
     overflow-x: hidden;
+    min-height: 0;
+    scrollbar-width: thin;
+    scrollbar-color: var(--purpleLight) var(--purpleDark);
 }
 .moveBarEntry{
     color: white;
@@ -204,16 +210,6 @@ body{
 	display: flex;
 	flex-direction: column;
 }
-
-
-
-
-
-
-
-
-
-
 .gameSpace {
     width: 100%;
     height: 100%;
@@ -231,7 +227,6 @@ body{
     justify-content: center;
     align-items: center;
 }
-
 .UIContainer{
     height: 100%;
     aspect-ratio: 1/2;
