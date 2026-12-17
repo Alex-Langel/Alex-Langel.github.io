@@ -4,6 +4,7 @@ let currentTurn = "White";
 let validMoves = null;
 let turnCounter = 1;
 let curMenu = "mainMenu";
+let gameType = null;
 
 let whiteKingMoved = false;
 let whiteA1RookMoved = false;
@@ -18,7 +19,7 @@ let promoPause = false;
 
 let leftLabel = false;
 
-displayMainMenu();
+showMainMenu();
 
 
 function handleSquareClick(squareId) {
@@ -65,8 +66,6 @@ function handleSquareClick(squareId) {
                 checkEval(moveNote);
                 clearSelection();
                 swapTurns();
-
-                //handlePromotion() ENDS TURN IN CASE OF WAIT FOR PROMO
             }
         }
     }
@@ -138,21 +137,25 @@ function checkEval(moveNote) {
 
 function checkCheck(moveNote) {
     if (currentTurn == "White") {
-        if (isThisCheck("Black", boardState)) {
+        if (isThisStalemate("Black", boardState) == true) {
+            gameOver("Draw", "Stalemate")
+        } else if (isThisCheck("Black", boardState)) {
             if (isThisCheckmate("Black", boardState)) {
                 moveNote = moveNote + "#"
-                gameOver("White");
+                gameOver("White", "Checkmate");
             } else {
                 moveNote = moveNote + "+"
             }
         }
     } else {
-        if (isThisCheck("White", boardState)) {
+        if (isThisStalemate("White", boardState) == true) {
+            gameOver("Draw", "Stalemate")
+        } else if (isThisCheck("White", boardState)) {
             if (isThisCheckmate("White", boardState)) {
                 moveNote = moveNote + "#"
-                gameOver("Black");
+                gameOver("Black", "Checkmate");
             } else {
-                moveNote = moveNote + "+"
+                moveNote = moveNote + "+";
             }
         }
     }
@@ -348,8 +351,8 @@ function calculateValidMoves(squareId) {
             }
         break;
         case "Knight":
-            let file = selectedSquare.charCodeAt(0);
-            let rank = parseInt(selectedSquare.charAt(1));
+            let file = movingFile.charCodeAt(0);
+            let rank = movingRank;
             let moves = [
                 [1, 2], [1, -2],
                 [-1, 2], [-1, -2],
@@ -682,6 +685,14 @@ function resetGameVars() {
     currentTurn = "White";
     validMoves = null;
     turnCounter = 1;
+
+    whiteKingMoved = false;
+    whiteA1RookMoved = false;
+    whiteH1RookMoved = false;
+
+    blackKingMoved = false;
+    blackA8RookMoved = false;
+    blackH8RookMoved = false;
 }
 
 function resetBoard() {
@@ -810,20 +821,16 @@ function writeOut(writeText, writeIndex) {
 }
 
 function initOutputs() {
-
-    if (!leftLabel) {
-        createLeftLabel();
-    }
-
-    writeOut("Chess :)", 1);
+    writeOut(gameType, 1);
     writeOut(currentTurn + " to move", 2);
     writeOut("Turn " + turnCounter, 3)
 }
 
 function createLeftLabel() {
-    const lgBlock = document.querySelector('.headerBlockLg');
-    const smBlock = document.createElement('div');
-    smBlock.className = 'headerBlockSm';
+    const lgBlock = document.querySelector(".headerBlockLg");
+    const smBlock = document.createElement("div");
+    smBlock.className = "headerBlockSm";
+    smBlock.id = "hearBlockLeft";
 
     for (let i = 1; i <= 3; i++) {
         const label = document.createElement('div');
@@ -916,6 +923,7 @@ function addMoveToList(move) {
             entry.querySelector(".moveBarTurnBlack").textContent = move;
         }
     }
+    moveBar.scrollTop = moveBar.scrollHeight;
 }
 
 function isThisCheck(color, board) {
@@ -941,6 +949,20 @@ function isThisCheck(color, board) {
 }
 
 function isThisCheckmate(color, board) {
+    for (let piece of Object.keys(board)) {
+        if (!board[piece]) continue;
+
+        if (board[piece].color == color) {
+            let moves = calculateValidMoves(piece);
+            if (moves && moves.length > 0) {
+                return false;
+            }
+        }
+    }
+    return true;
+}
+
+function isThisStalemate(color, board) {
     for (let piece of Object.keys(board)) {
         if (!board[piece]) continue;
 
@@ -1124,7 +1146,7 @@ function selfCheck(fromSquareId, toSquareId) {
     return false;
 }
 
-function gameOver(color) {
+function gameOver(color, winType) {
     const board = document.getElementById("gameSpace"); // Or document.getElementById("board")
 
     // 2. Create the main popup overlay div
@@ -1144,63 +1166,54 @@ function gameOver(color) {
     popupContent.style.borderRadius = "8px";
     popupContent.style.boxShadow = "0 4px 10px rgba(0, 0, 0, 0.3)";
     popupContent.style.textAlign = "center";
-    
-    popupContent.innerHTML = `
-        <h2>Game Over!</h2>
-        <p>${color} won the game!</p>
-        <button id="close-btn" style="padding: 8px 16px; cursor: pointer;">Close</button>
-    `;
+    if (winType == "Checkmate") {
+        popupContent.innerHTML = `
+            <h2>${color} Wins!</h2>
+            <p>${color} won by ${winType}</p>
+            <button id="rematch-btn" style="padding: 8px 16px; cursor: pointer;">Rematch</button>
+            <button id="quit-btn" style="padding: 8px 16px; cursor: pointer;">Main Menu</button>
+        `;
+    } else if (winType == "Stalemate") {
+        popupContent.innerHTML = `
+            <h2>Draw!</h2>
+            <p>Draw by ${winType}</p>
+            <button id="rematch-btn" style="padding: 8px 16px; cursor: pointer;">Rematch</button>
+            <button id="quit-btn" style="padding: 8px 16px; cursor: pointer;">Main Menu</button>
+        `;
+    }
 
     // 4. Assemble the popup by putting content inside the overlay
     popupOverlay.appendChild(popupContent);
     board.appendChild(popupOverlay);
 
     // 5. Append the overlay directly into your board div
-    const closeBtn = popupContent.querySelector("#close-btn");
-    closeBtn.addEventListener("click", () => {
+    const rematchBtn = popupContent.querySelector("#rematch-btn");
+    rematchBtn.addEventListener("click", () => {
+        startGame();
         popupOverlay.remove();
+        let moveBar = document.getElementById("moveBar");
+        moveBar.replaceChildren();
+    });
+    const quitBtn = popupContent.querySelector("#quit-btn");
+    quitBtn.addEventListener("click", () => {
+        popupOverlay.remove();
+        hideGame();
+        curMenu = "mainMenu";
+        showMainMenu();
     });
 }
 
-function displayMainMenu() {
-
-    let localMenu = document.getElementById("localMenu");
-    if (localMenu) {
-        localMenu.remove();
-    }
-    let mainMenu = document.getElementById("startMenu");
-    if (!mainMenu) {
-        generateMainMenu();
-    }
-
-    let curMenu = "mainMenu"
-}
-
-function displayLocalMenu() {
-    generateLocalMenu();
-    let mainMenu = document.getElementById("startMenu");
-    if (mainMenu) {
-        mainMenu.remove();
-    }
-    let elLocalMenu = document.getElementById("localMenu");
-    elLocalMenu.style.display = "";
-    curMenu = "localMenu";
-}
-
-function displayLocalGame() {
+function startGame() {
     let elBoard = document.getElementById("gameSpace");
     if (!elBoard) {
-        generateGameSpace();
+        showGame();
     }
-
-    let elLocalMenu = document.getElementById("localMenu");
-    elLocalMenu.style.display = "none";
     curMenu = "Game";
+    gameType = "Local Game";
     resetGameVars();
     resetBoard();
     drawBoard();
     initOutputs();
-    writeOut("Local Game", 1);
 }
 
 function showPromotionModal(color, squareId, moveNote) {
@@ -1257,7 +1270,24 @@ function showPromotionModal(color, squareId, moveNote) {
     board.appendChild(overlay);
 }
 
-function generateGameSpace() {
+function showGame() {
+    //Header
+    const lgBlock = document.querySelector(".headerBlockLg");
+    const smBlock = document.createElement("div");
+    smBlock.className = "headerBlockSm";
+    smBlock.id = "headerBlockLeft";
+
+    for (let i = 1; i <= 3; i++) {
+        const label = document.createElement('div');
+        label.className = i % 2 !== 0 ? 'label labelOdd' : 'label labelEven';
+        label.id = "outputLab" + i;
+        smBlock.appendChild(label);
+    }
+
+    lgBlock.parentNode.insertBefore(smBlock, lgBlock);
+    leftLabel = true;
+
+    //Game Space
     const mainContent = document.getElementById("mainContent");
 
     const gameSpace = document.createElement("div");
@@ -1346,14 +1376,20 @@ function generateGameSpace() {
             handleSquareClick(squareId);
         });
     });
-
 }
 
-function generateMainMenu() {
+function hideGame() {
+    let leftHeader = document.getElementById("headerBlockLeft");
+    leftHeader.remove();
+    let gameSpace = document.getElementById("gameSpace");
+    gameSpace.remove();
+}
+
+function showMainMenu() {
     const mainContent = document.getElementById("mainContent");
     const mainMenu = document.createElement("div");
     mainMenu.className = "UIContainer mainMenu";
-    mainMenu.id = "startMenu";
+    mainMenu.id = "mainMenu";
 
     const menuLabel = document.createElement("div");
     menuLabel.className = "menuLabel";
@@ -1376,14 +1412,23 @@ function generateMainMenu() {
     joinRoomButton.id = "localBackButton";
     joinRoomButton.textContent = "Join Room";
 
-    localButton.addEventListener("click", displayLocalMenu);
+    localButton.addEventListener("click", () => {
+        hideMainMenu();
+        curMenu = "localMenu";
+        showLocalMenu();
+    });
     
     mainMenu.append(menuLabel, localButton, createRoomButton, joinRoomButton);
 
     mainContent.appendChild(mainMenu);
 }
 
-function generateLocalMenu() {
+function hideMainMenu() {
+    let mainMenu = document.getElementById("mainMenu");
+    mainMenu.remove();
+}
+
+function showLocalMenu() {
     const mainContent = document.getElementById("mainContent");
     const localMenu = document.createElement("div");
     localMenu.className = "UIContainer localMenu";
@@ -1406,12 +1451,26 @@ function generateLocalMenu() {
     backButton.id = "localBackButton";
     backButton.textContent = "Go Back";
 
-    vsHumanButton.addEventListener("click", displayLocalGame);
-    backButton.addEventListener("click", displayMainMenu);
+    vsHumanButton.addEventListener("click", () => {
+        hideLocalMenu();
+        curMenu = "Game"
+        startGame();
+    });
+
+    backButton.addEventListener("click", () => {
+        hideLocalMenu();
+        curMenu = "mainMenu";
+        showMainMenu();
+    });
     
     localMenu.append(vsHumanButton, vsComputerButton, backButton);
 
     mainContent.appendChild(localMenu);
+}
+
+function hideLocalMenu() {
+    let localMenu = document.getElementById("localMenu");
+    localMenu.remove();
 }
 
 /*
@@ -1420,9 +1479,9 @@ GOALS:
  WORKING CHESS                      [X]
  RESET GAME                         [O]
  OFFER DRAW BUTTON                  [O]
- MAKE EVAL BAR DO SOMETHING         [O]
+ MAKE EVAL BAR DO SOMETHING         [X]
  TURN TIMERS                        [O]
- FULLY ACCURATE NOTATION            [O]
+ FULLY ACCURATE NOTATION            [~]
  OPTIONS                            [O]
  ONLINE                             [O]
 */
