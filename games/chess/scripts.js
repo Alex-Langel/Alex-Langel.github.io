@@ -17,10 +17,11 @@ let blackH8RookMoved = false;
 let enPassantSquare = null;
 let promoPause = false;
 
-let leftLabel = false;
+let options = {
+    showAvailableMoves: true,
+};
 
 showMainMenu();
-
 
 function handleSquareClick(squareId) {
     if (promoPause) return;
@@ -34,7 +35,9 @@ function handleSquareClick(squareId) {
             
             //Get valid moves for this piece
             validMoves = calculateValidMoves(squareId);
-            highlightSquares(validMoves);
+            if (options.showAvailableMoves) {
+                highlightSquares(validMoves);
+            }
         }
         return;
     }
@@ -848,7 +851,6 @@ function createLeftLabel() {
     }
 
     lgBlock.parentNode.insertBefore(smBlock, lgBlock);
-    leftLabel = true;
 }
 
 function swapTurns() {
@@ -1294,7 +1296,6 @@ function showGame() {
     }
 
     lgBlock.parentNode.insertBefore(smBlock, lgBlock);
-    leftLabel = true;
 
     //Game Space
     const mainContent = document.getElementById("mainContent");
@@ -1454,6 +1455,11 @@ function showLocalMenu() {
     vsComputerButton.type = "button";
     vsComputerButton.textContent = "VS Computer";
 
+    const optionsButton = document.createElement("button");
+    optionsButton.className = "menuButton optionsButton";
+    optionsButton.type = "button";
+    optionsButton.textContent = "Options";
+
     const backButton = document.createElement("button");
     backButton.className = "menuButton backButton";
     backButton.type = "button";
@@ -1466,13 +1472,19 @@ function showLocalMenu() {
         startGame();
     });
 
+    optionsButton.addEventListener("click", () => {
+        hideLocalMenu();
+        curMenu = "localOptions"
+        showLocalOptionsMenu();
+    });
+
     backButton.addEventListener("click", () => {
         hideLocalMenu();
         curMenu = "mainMenu";
         showMainMenu();
     });
     
-    localMenu.append(vsHumanButton, vsComputerButton, backButton);
+    localMenu.append(vsHumanButton, vsComputerButton, optionsButton, backButton);
 
     mainContent.appendChild(localMenu);
 }
@@ -1482,15 +1494,73 @@ function hideLocalMenu() {
     localMenu.remove();
 }
 
+function showLocalOptionsMenu() {
+    const mainContent = document.getElementById("mainContent");
+    const localOptionsMenu = document.createElement("div");
+    localOptionsMenu.className = "UIContainer localOptionsMenu";
+    localOptionsMenu.id = "localOptionsMenu";
+
+    const backButton = document.createElement("button");
+    backButton.className = "menuButton backButton";
+    backButton.type = "button";
+    backButton.id = "localOptionsBackButton";
+    backButton.textContent = "Go Back";
+
+    const optionMoveDisplay = document.createElement("div");
+    optionMoveDisplay.className = "optionContainer";
+    optionMoveDisplay.id = "optionContainer-moveDisplay";
+
+    const labelMoveDisplay = document.createElement("div");
+    labelMoveDisplay.className = "optionCheckLabel";
+    labelMoveDisplay.id = "optionCheckLabel-moveDisplay";
+    labelMoveDisplay.textContent = "Highlight Valid moves?";
+
+    const checkMoveDisplay = document.createElement("input");
+    checkMoveDisplay.className = "optionCheck";
+    checkMoveDisplay.id = "optionCheck-moveDisplay";
+    checkMoveDisplay.type = "checkbox";
+    if (options.showAvailableMoves) {
+        checkMoveDisplay.checked = true;
+    }
+
+    optionMoveDisplay.append(labelMoveDisplay, checkMoveDisplay);
+
+    backButton.addEventListener("click", () => {
+        updateOptions();
+        hideLocalOptionsMenu();
+        curMenu = "localMenu";
+        showLocalMenu();
+    });
+
+    localOptionsMenu.append(optionMoveDisplay, backButton);
+
+    mainContent.appendChild(localOptionsMenu);
+}
+
+function hideLocalOptionsMenu() {
+    let localOptionsMenu = document.getElementById("localOptionsMenu");
+    localOptionsMenu.remove();
+}
+
+function updateOptions() {
+    const checkMoveDisplay = document.getElementById("optionCheck-moveDisplay");
+    if (checkMoveDisplay.checked) {
+        options.showAvailableMoves = true;
+    } else {
+        options.showAvailableMoves = false;
+    }
+}
+
+
 /*
 FULLY FUNCTIONAL CHESS ACHIEVED!!!!!
 GOALS:
  WORKING CHESS                      [X]
- RESET GAME                         [O]
+ RESET GAME                         [X]
  OFFER DRAW BUTTON                  [O]
- MAKE EVAL BAR DO SOMETHING         [O]
+ MAKE EVAL BAR DO SOMETHING         [X]
  TURN TIMERS                        [O]
- FULLY ACCURATE NOTATION            [O]
- OPTIONS                            [O]
+ FULLY ACCURATE NOTATION            [~]
+ OPTIONS                            [~]
  ONLINE                             [O]
 */
