@@ -135,6 +135,14 @@ function checkEval(moveNote) {
     }
 }
 
+function resetEvalBar() {
+    const barTop = document.getElementById("evalTop");
+    const barBot = document.getElementById("evalBot");
+
+    barTop.style.height = "50%";
+    barBot.style.height = "50%";
+}
+
 function checkCheck(moveNote) {
     if (currentTurn == "White") {
         if (isThisStalemate("Black", boardState) == true) {
@@ -1214,6 +1222,7 @@ function startGame() {
     resetBoard();
     drawBoard();
     initOutputs();
+    resetEvalBar();
 }
 
 function showPromotionModal(color, squareId, moveNote) {
@@ -1479,9 +1488,9 @@ GOALS:
  WORKING CHESS                      [X]
  RESET GAME                         [O]
  OFFER DRAW BUTTON                  [O]
- MAKE EVAL BAR DO SOMETHING         [X]
+ MAKE EVAL BAR DO SOMETHING         [O]
  TURN TIMERS                        [O]
- FULLY ACCURATE NOTATION            [~]
+ FULLY ACCURATE NOTATION            [O]
  OPTIONS                            [O]
  ONLINE                             [O]
 */
